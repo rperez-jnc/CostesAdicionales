@@ -98,6 +98,7 @@
         <DCCReference Include="..\..\comun\dlls\dll_fichINI.pas"/>
         <DCCReference Include="Datos\DatosIni.pas"/>
         <None Include="Docs\Config.ini"/>
+        <None Include="Win32\Debug\Config.ini"/>
         <BuildConfiguration Include="Release">
             <Key>Cfg_2</Key>
             <CfgParent>Base</CfgParent>

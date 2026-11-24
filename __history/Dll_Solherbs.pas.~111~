@@ -67,7 +67,17 @@ end;
 function  ANTESDECAMBIODECAMPOENDOCUMENTOV2(Documento: String; IdDoc: Double;  Campo: String; const ValorAnterior, NuevoValor: OleVariant): OleVariant; stdcall;
 begin
   if campo = 'Linea.PrcMedio' then
-     CambiadoPrcMedio := true;
+  begin
+     if (ValorAnterior <> NuevoValor) then
+     begin
+       showmessage(ValorAnterior);
+       showmessage(NUevoValor);
+
+       CambiadoPrcMedio := true;
+       showmessage('Pongo cambiado a True. Campo: ' + Campo);
+     end;
+
+  end;
   if ((campo = 'Linea.ObtPrcCoste') and not (NoModificarCostes)) then
   begin
      if ((ValorAnterior <> '') and (NuevoValor = 'MANU')) then
@@ -99,16 +109,10 @@ var
   lIdLinea: double;
 begin
     PermitirGuardar := true;
+
     lcalcpaquetes := true;
     lCalcCostes := true;
-    lIdLinea := ifnull(TInternoDLL.GetValorCampoVarfloat(Linea, 'idlin'),0);
-    if lIdLinea = 0 then
-    begin
-      showmessage('SAlgo');
-      result := NUll;
-      exit;
-    end;
-    showmessage('Entro');
+
      for lI := 0 to DatosIniAplicacion.UsuariosExcluidosPaquetesList.Count - 1 do
         if (UPPERCASE(bd.NaxEnlace.Usuario)   = UPPERCASE(DatosIniAplicacion.UsuariosExcluidosPaquetesList[li])) then
         begin
@@ -125,6 +129,7 @@ begin
 
    if estado < 2 then
    begin
+     lIdLinea := ifnull(TInternoDLL.GetValorCampoVarfloat(Linea, 'idlin'),0);
 
      if lCalcPaquetes then
      begin
@@ -139,6 +144,8 @@ begin
 
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
+      if CambiadoPrcMedio then
+         showmessage('Cambiado prcmedio');
 
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
@@ -184,8 +191,11 @@ begin
       end
       else
       begin
-        if estado < 2 then
+
+        if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
+           if CambiadoPrcMedio then
+         showmessage('Cambiado prcmedio 2');
             if lcalcpaquetes then
           begin
 
@@ -200,24 +210,37 @@ begin
           end
           else
           begin
-
+              showmessage('Cambio coste anterior por ' + floattostr(lPrcCoste));
               result := varArrayCreate([0, 1], varVariant);
               result[0] := 1;
               result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
 
           end;
+        end
+        else
+        begin
+          if (estado < 2) then
+          begin
+            result := varArrayCreate([0, 3], varVariant);
+             result[0] := 3;
+             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
+          end;
         end;
       end;
 
       CambiadoPrcMedio := False;
+      showmessage('Pongo cambiado a False.');
    end
    else
    begin
+
      if estado < 2 then
      begin
           if lcalcpaquetes then
           begin
-                  showmessage('13');
+
              result := varArrayCreate([0, 3], varVariant);
              result[0] := 3;
              result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);

@@ -2,7 +2,8 @@ unit Dll_Solherbs;
 
 interface
 
-Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni, System.Variants, System.DateUtils;
+Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni,
+ System.Variants, System.DateUtils, Math;
 
 
 procedure INICIAR(Empresa: PAnsiChar); stdcall;
@@ -68,7 +69,12 @@ function  ANTESDECAMBIODECAMPOENDOCUMENTOV2(Documento: String; IdDoc: Double;  C
 begin
   if campo = 'Linea.PrcMedio' then
   begin
-     CambiadoPrcMedio := true;
+     if (RoundTo(ValorAnterior,8) <> RoundTo(NuevoValor,8)) then
+     begin
+
+       CambiadoPrcMedio := true;
+
+     end;
 
   end;
   if ((campo = 'Linea.ObtPrcCoste') and not (NoModificarCostes)) then
@@ -135,8 +141,10 @@ begin
      end;
    end;
 
+
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
+
 
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
@@ -183,8 +191,9 @@ begin
       else
       begin
 
-        if estado < 2 then
+        if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
+
             if lcalcpaquetes then
           begin
 
@@ -205,10 +214,22 @@ begin
               result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
 
           end;
+        end
+        else
+        begin
+          if (estado < 2) then
+          begin
+            result := varArrayCreate([0, 3], varVariant);
+             result[0] := 3;
+             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
+          end;
         end;
       end;
 
       CambiadoPrcMedio := False;
+
    end
    else
    begin
@@ -254,7 +275,7 @@ begin
       if NoModificarCostes then
          exit;
 
-      lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
+     // lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
 
 
    end;

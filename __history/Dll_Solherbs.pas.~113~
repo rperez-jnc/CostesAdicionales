@@ -2,7 +2,8 @@ unit Dll_Solherbs;
 
 interface
 
-Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni, System.Variants, System.DateUtils;
+Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni,
+ System.Variants, System.DateUtils, Math;
 
 
 procedure INICIAR(Empresa: PAnsiChar); stdcall;
@@ -68,15 +69,22 @@ function  ANTESDECAMBIODECAMPOENDOCUMENTOV2(Documento: String; IdDoc: Double;  C
 begin
   if campo = 'Linea.PrcMedio' then
   begin
-     CambiadoPrcMedio := true;
-     showmessage('1');
+     if (RoundTo(ValorAnterior,6) <> RoundTo(NuevoValor,6)) then
+     begin
+       showmessage(ValorAnterior);
+       showmessage(NUevoValor);
+
+       CambiadoPrcMedio := true;
+       showmessage('Pongo cambiado a True. Campo: ' + Campo);
+     end;
+
   end;
   if ((campo = 'Linea.ObtPrcCoste') and not (NoModificarCostes)) then
   begin
      if ((ValorAnterior <> '') and (NuevoValor = 'MANU')) then
      begin
          Result := VarArrayOf([1, VarArrayOf(['SOL_COSTEANTERIOR', '0'])]);
-          showmessage('2');
+
      end;
 
   end;
@@ -86,7 +94,7 @@ begin
         NoModificarCostes := true
      else
         NoModificarCostes := false;
-      showmessage('3');
+
   end;
 
 end;
@@ -137,6 +145,8 @@ begin
 
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
+      if CambiadoPrcMedio then
+         showmessage('Cambiado prcmedio');
 
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
@@ -183,8 +193,10 @@ begin
       else
       begin
 
-        if estado < 2 then
+        if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
+           if CambiadoPrcMedio then
+         showmessage('Cambiado prcmedio 2');
             if lcalcpaquetes then
           begin
 
@@ -199,16 +211,28 @@ begin
           end
           else
           begin
-
+              showmessage('Cambio coste anterior por ' + floattostr(lPrcCoste));
               result := varArrayCreate([0, 1], varVariant);
               result[0] := 1;
               result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
 
           end;
+        end
+        else
+        begin
+          if (estado < 2) then
+          begin
+            result := varArrayCreate([0, 3], varVariant);
+             result[0] := 3;
+             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
+          end;
         end;
       end;
 
       CambiadoPrcMedio := False;
+      showmessage('Pongo cambiado a False.');
    end
    else
    begin

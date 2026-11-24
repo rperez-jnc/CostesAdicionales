@@ -2,7 +2,8 @@ unit Dll_Solherbs;
 
 interface
 
-Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni, System.Variants, System.DateUtils;
+Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni,
+ System.Variants, System.DateUtils, Math;
 
 
 procedure INICIAR(Empresa: PAnsiChar); stdcall;
@@ -67,7 +68,15 @@ end;
 function  ANTESDECAMBIODECAMPOENDOCUMENTOV2(Documento: String; IdDoc: Double;  Campo: String; const ValorAnterior, NuevoValor: OleVariant): OleVariant; stdcall;
 begin
   if campo = 'Linea.PrcMedio' then
-     CambiadoPrcMedio := true;
+  begin
+     if (RoundTo(ValorAnterior,8) <> RoundTo(NuevoValor,8)) then
+     begin
+        showmessage('Entro a cambiar');
+       CambiadoPrcMedio := true;
+
+     end;
+
+  end;
   if ((campo = 'Linea.ObtPrcCoste') and not (NoModificarCostes)) then
   begin
      if ((ValorAnterior <> '') and (NuevoValor = 'MANU')) then
@@ -99,6 +108,7 @@ var
   lIdLinea: double;
 begin
     PermitirGuardar := true;
+
     lcalcpaquetes := true;
     lCalcCostes := true;
 
@@ -131,9 +141,12 @@ begin
      end;
    end;
 
+
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
 
+      if CambiadoPrcMedio then
+            showmessage('Cambiado prcmedio');
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
       lCostes := ifnull(TInternoDLL.GetValorCampoVarStr(Linea, 'SOL_MODCOSTESADICIONALES'),'F');
@@ -158,14 +171,13 @@ begin
         if lcalcpaquetes then
         begin
 
-           showmessage('6: ' + floattostr(lIdLinea));
-           {result := varArrayCreate([0, 4], varVariant);
+
+           result := varArrayCreate([0, 4], varVariant);
            result[0] := 4;
            result[1] := VarArrayOf(['SOL_MODCOSTESADICIONALES', 'F']);
            result[2] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
            result[3] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
-           result[4] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);}
-           result := NUll;
+           result[4] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
 
         end
         else
@@ -180,8 +192,9 @@ begin
       else
       begin
 
-        if estado < 2 then
+        if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
+
             if lcalcpaquetes then
           begin
 
@@ -202,10 +215,22 @@ begin
               result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
 
           end;
+        end
+        else
+        begin
+          if (estado < 2) then
+          begin
+            result := varArrayCreate([0, 3], varVariant);
+             result[0] := 3;
+             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
+          end;
         end;
       end;
 
       CambiadoPrcMedio := False;
+
    end
    else
    begin
@@ -233,7 +258,7 @@ begin
        result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
        result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
    end;
-   showmessage('FIN: ' + floattostr(lIdLinea));
+
 end;
 
 
