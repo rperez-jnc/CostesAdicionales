@@ -2,7 +2,8 @@ unit Dll_Solherbs;
 
 interface
 
-Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni, System.Variants, System.DateUtils;
+Uses dmDatos, Dialogs,RowObject, JncLib, SysUtils,dxCore,dll_modelo, DatosIni,
+ System.Variants, System.DateUtils, Math;
 
 
 procedure INICIAR(Empresa: PAnsiChar); stdcall;
@@ -68,13 +69,11 @@ function  ANTESDECAMBIODECAMPOENDOCUMENTOV2(Documento: String; IdDoc: Double;  C
 begin
   if campo = 'Linea.PrcMedio' then
   begin
-     if (ValorAnterior <> NuevoValor) then
+     if (RoundTo(ValorAnterior,8) <> RoundTo(NuevoValor,8)) then
      begin
-       showmessage(ValorAnterior);
-       showmessage(NUevoValor);
 
        CambiadoPrcMedio := true;
-       showmessage('Pongo cambiado a True. Campo: ' + Campo);
+
      end;
 
   end;
@@ -107,6 +106,7 @@ var
   lPaquetes, lBultos: integer;
   lUnidades: double;
   lIdLinea: double;
+  lProcedeImportador : boolean;
 begin
     PermitirGuardar := true;
 
@@ -126,12 +126,14 @@ begin
             lCalcCostes := False;
 
         end;
+    showmessage('Procede importador: ' + ifnull(TInternoDLL.GetValorCampoVarStr(Linea, 'Imp_ProcedeImportador'),'F'));
+   lProcedeImportador := ifnull(TInternoDLL.GetValorCampoVarStr(Linea, 'Imp_ProcedeImportador'),'F') = 'T';
 
    if estado < 2 then
    begin
      lIdLinea := ifnull(TInternoDLL.GetValorCampoVarfloat(Linea, 'idlin'),0);
 
-     if lCalcPaquetes then
+     if lCalcPaquetes and not lProcedeImportador then
      begin
 
        lUnidades :=  TInternoDLL.GetValorCampoVarFloat(Linea, 'unidades');
@@ -139,13 +141,17 @@ begin
        lPaquetes := Bd.CalcularPaquetesArticulo(lCodArt, lUnidades, Documento);
        lBUltos := Bd.CalcularBultosArticulo(lCodArt, lPaquetes, Documento);
 
+     end
+     else
+     begin
+
      end;
    end;
 
+
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
-      if CambiadoPrcMedio then
-         showmessage('Cambiado prcmedio');
+
 
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
@@ -153,7 +159,7 @@ begin
       NoModificarCostes := ifnull(TInternoDLL.GetValorCampoVarStr(Cabecera, DatosIniAplicacion.ParamNoModificarCostes),'F')= 'T';
       if NoModificarCostes then
       begin
-         if lcalcpaquetes then
+         if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 3], varVariant);
@@ -168,7 +174,7 @@ begin
       if lCostes = 'T' then //Si la linea la estan modificando los costes, no hay que guardar el coste en el campo auxiliar
       begin
 
-        if lcalcpaquetes then
+        if lcalcpaquetes and not lProcedeImportador then
         begin
 
 
@@ -194,9 +200,8 @@ begin
 
         if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
-           if CambiadoPrcMedio then
-         showmessage('Cambiado prcmedio 2');
-            if lcalcpaquetes then
+
+          if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 4], varVariant);
@@ -210,7 +215,7 @@ begin
           end
           else
           begin
-              showmessage('Cambio coste anterior por ' + floattostr(lPrcCoste));
+
               result := varArrayCreate([0, 1], varVariant);
               result[0] := 1;
               result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
@@ -231,14 +236,14 @@ begin
       end;
 
       CambiadoPrcMedio := False;
-      showmessage('Pongo cambiado a False.');
+
    end
    else
    begin
 
      if estado < 2 then
      begin
-          if lcalcpaquetes then
+          if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 3], varVariant);
@@ -251,7 +256,7 @@ begin
      end;
    end;
 
-   if  ((Documento = 'AC') and (estado < 2) and (lcalcpaquetes)) then
+   if  ((Documento = 'AC') and (estado < 2) and (lcalcpaquetes) and not lProcedeImportador) then
    begin
        result := varArrayCreate([0, 3], varVariant);
        result[0] := 3;
@@ -277,7 +282,7 @@ begin
       if NoModificarCostes then
          exit;
 
-      lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
+     // lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
 
 
    end;

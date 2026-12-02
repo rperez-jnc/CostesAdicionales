@@ -25,8 +25,8 @@ type
     procedure ProcesarAlternativosAlbaran(const IdAlbC: Double; vArticulosExcluidosCajasList: TStringList);
     procedure GenerarRegularizacionesAlternativosVenta(const IdAlbv: Double; vArticulosExcluidosCajasList:TStringList);
     function BuscarNumeroDocumento(vIdDoc:double;vTipo:string):string;
-    function CalcularPaquetesArticulo(vCodArt:string; vUnidades:double; vDocumento:string):integer;
-    function CalcularBultosArticulo(vCodArt:string; vPaquetes:integer; vDocumento:string):integer;
+    function CalcularPaquetesArticulo(vCodArt:string; vUnidades:double; vDocumento:string):double;
+    function CalcularBultosArticulo(vCodArt:string; vPaquetes:double; vDocumento:string):double;
 
    end;
 
@@ -142,9 +142,9 @@ begin
 
                 lPrcCoste := NaxAlbaran.AsFloatLin['PrcMedio'];
 
-
+                NaxAlbaran.AsFloatLin['SOL_COSTEANTERIOR'] := lPrcCoste ;
                 NaxAlbaran.AsFloatLin['PrcMedio'] := ifnull(lPrcCoste + vCosteUnidad,0) ;
-                NaxAlbaran.AsFloatLin['SOL_COSTEANTERIOR'] := ifnull(lPrcCoste + vCosteUnidad,0) ;
+
                 NaxAlbaran.AsStringLin['SOL_MODCOSTESADICIONALES'] := 'T';
              end;
 
@@ -328,8 +328,8 @@ begin
   end;
 end;
 
-function TdmdDatos.CalcularBultosArticulo(vCodArt: string; vPaquetes: integer;
-  vDocumento: string): integer;
+function TdmdDatos.CalcularBultosArticulo(vCodArt: string; vPaquetes: double;
+  vDocumento: string): double;
 var
    lCampo:string;
 begin
@@ -348,7 +348,7 @@ begin
 
     open;
     if fieldbyname('paqbul').AsFloat <> 0 then
-       result := Ceil(vPaquetes / fieldbyname('paqbul').AsFloat)
+       result := RoundTo(vPaquetes / fieldbyname('paqbul').AsFloat,-2)
     else
        result := 1;
   end;
@@ -356,7 +356,7 @@ begin
 end;
 
 function TdmdDatos.CalcularPaquetesArticulo(vCodArt: string; vUnidades: double;
-  vDocumento: string): integer;
+  vDocumento: string): double;
 var
    lCampo:string;
 begin
@@ -375,7 +375,7 @@ begin
 
     open;
     if fieldbyname('Unipaq').AsFloat <> 0 then
-        result := Ceil(vUnidades / fieldbyname('Unipaq').AsFloat)
+        result := RoundTo(vUnidades / fieldbyname('Unipaq').AsFloat, -2)
     else
         result := 1;
   end;

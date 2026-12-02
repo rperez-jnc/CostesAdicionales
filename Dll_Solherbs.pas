@@ -103,9 +103,10 @@ var
   lcalcpaquetes, lCalcCostes:boolean;
   li:integer;
    lCodArt : string;
-  lPaquetes, lBultos: integer;
+  lPaquetes, lBultos: double;
   lUnidades: double;
   lIdLinea: double;
+  lProcedeImportador : boolean;
 begin
     PermitirGuardar := true;
 
@@ -126,17 +127,23 @@ begin
 
         end;
 
+   lProcedeImportador := ifnull(TInternoDLL.GetValorCampoVarStr(Linea, 'Imp_ProcedeImportador'),'F') = 'T';
+
    if estado < 2 then
    begin
      lIdLinea := ifnull(TInternoDLL.GetValorCampoVarfloat(Linea, 'idlin'),0);
 
-     if lCalcPaquetes then
+     if lCalcPaquetes and not lProcedeImportador then
      begin
-
+       
        lUnidades :=  TInternoDLL.GetValorCampoVarFloat(Linea, 'unidades');
        lCodart := TInternoDLL.GetValorCampoVarStr(Linea, 'codart');
        lPaquetes := Bd.CalcularPaquetesArticulo(lCodArt, lUnidades, Documento);
        lBUltos := Bd.CalcularBultosArticulo(lCodArt, lPaquetes, Documento);
+
+     end
+     else
+     begin
 
      end;
    end;
@@ -152,13 +159,13 @@ begin
       NoModificarCostes := ifnull(TInternoDLL.GetValorCampoVarStr(Cabecera, DatosIniAplicacion.ParamNoModificarCostes),'F')= 'T';
       if NoModificarCostes then
       begin
-         if lcalcpaquetes then
+         if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 3], varVariant);
              result[0] := 3;
-             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[1] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
              result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
 
           end;
@@ -167,15 +174,15 @@ begin
       if lCostes = 'T' then //Si la linea la estan modificando los costes, no hay que guardar el coste en el campo auxiliar
       begin
 
-        if lcalcpaquetes then
+        if lcalcpaquetes and not lProcedeImportador then
         begin
 
 
            result := varArrayCreate([0, 4], varVariant);
            result[0] := 4;
            result[1] := VarArrayOf(['SOL_MODCOSTESADICIONALES', 'F']);
-           result[2] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-           result[3] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+           result[2] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+           result[3] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
            result[4] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
 
         end
@@ -194,14 +201,14 @@ begin
         if ((estado < 2) and (CambiadoPrcMedio)) then
         begin
 
-            if lcalcpaquetes then
+          if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 4], varVariant);
              result[0] := 4;
              result[1] := VarArrayOf(['SOL_COSTEANTERIOR', lPrcCoste]);
-             result[2] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-             result[3] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[2] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+             result[3] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
              result[4] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
 
 
@@ -221,8 +228,8 @@ begin
           begin
             result := varArrayCreate([0, 3], varVariant);
              result[0] := 3;
-             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[1] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
              result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
           end;
         end;
@@ -236,25 +243,25 @@ begin
 
      if estado < 2 then
      begin
-          if lcalcpaquetes then
+          if lcalcpaquetes and not lProcedeImportador then
           begin
 
              result := varArrayCreate([0, 3], varVariant);
              result[0] := 3;
-             result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-             result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+             result[1] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+             result[2] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
              result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
 
           end;
      end;
    end;
 
-   if  ((Documento = 'AC') and (estado < 2) and (lcalcpaquetes)) then
+   if  ((Documento = 'AC') and (estado < 2) and (lcalcpaquetes) and not lProcedeImportador) then
    begin
        result := varArrayCreate([0, 3], varVariant);
        result[0] := 3;
-       result[1] := VarArrayOf(['BUltos',inttostr(lBultos) ]);
-       result[2] := VarArrayOf(['Paquetes',inttostr(lPaquetes) ]);
+       result[1] := VarArrayOf(['BUltos',floattostr(lBultos) ]);
+       result[2] := VarArrayOf(['Paquetes',floattostr(lPaquetes) ]);
        result[3] := VarArrayOf(['Unidades',floattostr(lUnidades) ]);
    end;
 

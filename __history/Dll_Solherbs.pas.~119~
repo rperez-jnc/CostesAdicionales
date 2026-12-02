@@ -71,7 +71,7 @@ begin
   begin
      if (RoundTo(ValorAnterior,8) <> RoundTo(NuevoValor,8)) then
      begin
-        showmessage('Entro a cambiar');
+
        CambiadoPrcMedio := true;
 
      end;
@@ -145,8 +145,7 @@ begin
    if  ((Documento = 'AV') and (estado < 2) and (CambiadoPrcMedio) and not(NoModificarCostes) and (lCalcCostes)) then
    begin
 
-      if CambiadoPrcMedio then
-            showmessage('Cambiado prcmedio');
+
       lPrcCoste := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'prcmedio'),0);
 
       lCostes := ifnull(TInternoDLL.GetValorCampoVarStr(Linea, 'SOL_MODCOSTESADICIONALES'),'F');
@@ -276,7 +275,7 @@ begin
       if NoModificarCostes then
          exit;
 
-      lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
+     // lPrcMedioAnt := ifnull(TInternoDLL.GetValorCampoVarFloat(Linea, 'SOL_COSTEANTERIOR'),0);
 
 
    end;
